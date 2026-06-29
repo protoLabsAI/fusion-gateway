@@ -1,0 +1,44 @@
+# ── Fusion provider wiring (drop into your LiteLLM proxy config.yaml) ────────
+#
+# Two edits: register the custom provider, then alias a model to a fusion
+# recipe. The provider file (fusion_gateway/fusion_provider.py) must be on the
+# proxy's import path — e.g. bind-mount it into the callbacks dir, same as any
+# other CustomLLM. No image rebuild needed if the dir is already mounted :ro.
+
+litellm_settings:
+  # The `provider` token (here "fusion") is what appears after the slash in a
+  # model_list model string. custom_handler points at the module-qualified
+  # handler instance.
+  custom_provider_map:
+    - {provider: "fusion", custom_handler: fusion_gateway.fusion_provider.handler}
+
+model_list:
+  # Default recipe: judged self-consistency on one strong model (see CONFIGS in
+  # fusion_provider.py). api_base is informational — the provider reads
+  # FUSION_GATEWAY_BASE from the env and calls back through the gateway itself.
+  - model_name: protolabs/fusion
+    litellm_params:
+      model: fusion/self-moa
+      api_base: http://localhost:4000/v1
+    model_info:
+      mode: chat
+
+  # Optional: a diverse-panel variant. Only expose this once your bench shows
+  # it actually beats self-moa on your prompts (it often won't — mixing weaker
+  # models dilutes quality; see README).
+  - model_name: protolabs/fusion-diverse
+    litellm_params:
+      model: fusion/diverse
+      api_base: http://localhost:4000/v1
+    model_info:
+      mode: chat
+
+# ── Environment (docker-compose service env / .env) ──────────────────────────
+#
+#   FUSION_GATEWAY_BASE=http://localhost:4000/v1   # the proxy's own /v1
+#   FUSION_GATEWAY_KEY=${LITELLM_MASTER_KEY}        # server-side caller → master key
+#
+# Mirror of protoBanana's PROTOBANANA_AGENT_BASE pattern: the provider runs
+# inside the proxy process and calls back through localhost:4000 so every
+# panel/judge sub-call still flows through model_list routing, fallbacks,
+# cost-tracking, and response callbacks.

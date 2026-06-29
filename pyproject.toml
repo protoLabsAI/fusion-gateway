@@ -1,0 +1,29 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "fusion-gateway"
+version = "0.1.0"
+description = "Multi-sample fan-out + judged synthesis provider for a self-hosted LiteLLM gateway"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "protoLabs" }]
+keywords = ["litellm", "llm", "ensemble", "mixture-of-agents", "fusion", "gateway"]
+dependencies = [
+  "litellm>=1.74",
+  "openai>=1.40",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-asyncio>=0.23"]
+
+[project.urls]
+Homepage = "https://github.com/protoLabsAI/fusion-gateway"
+
+[tool.hatch.build.targets.wheel]
+packages = ["fusion_gateway"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
